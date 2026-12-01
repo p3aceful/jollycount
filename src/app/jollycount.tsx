@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getChristmasEve } from "./christmas";
 
 const norwegianUnits = {
   days: {
@@ -34,15 +35,17 @@ export default function Jollycount() {
     seconds: 0,
   });
 
+  // Set on the client only, so the year is never baked in at build time
+  const [targetYear, setTargetYear] = useState<number | null>(null);
+
   useEffect(() => {
     const calculateTimeLeft = () => {
-      const christmas = new Date(new Date().getFullYear(), 11, 25); // Month is 0-based
-      if (new Date() > christmas) {
-        christmas.setFullYear(christmas.getFullYear() + 1);
-      }
+      const now = new Date();
+      const christmasEve = getChristmasEve(now);
 
-      const difference = christmas.getTime() - new Date().getTime();
+      const difference = christmasEve.getTime() - now.getTime();
 
+      setTargetYear(christmasEve.getFullYear());
       setTimeLeft({
         days: Math.floor(difference / (1000 * 60 * 60 * 24)),
         hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
@@ -69,7 +72,7 @@ export default function Jollycount() {
       }}
     >
       <p className="font-bold text-3xl">
-        Jollycount 🎄 {new Date().getFullYear()}
+        Jollycount 🎄 {targetYear}
       </p>
       <div className="grid grid-flowrow md:grid-flow-col gap-8 p-4 justify-center">
         {Object.entries(timeLeft).map(([unit, value]) => (
