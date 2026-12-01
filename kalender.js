@@ -96,7 +96,9 @@
   const dockLeft = el("div");
   const dockRight = el("div");
   dock.append(dockLeft, dockRight);
-  document.body.append(dock, layer);
+  // Straight after the countdown, so on phones the cards come before the text
+  main.after(dock);
+  document.body.append(layer);
 
   function card(s, day, title) {
     const box = el("section", "kal-card");

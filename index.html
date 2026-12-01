@@ -6,7 +6,7 @@
 
     <!-- No year in the static texts, so they never go stale. The script at the
          bottom adds the year to the tab title, the header and the structured data. -->
-    <title>Jollycount - en helt syk nedtelling til jul!</title>
+    <title>Nedtelling til jul – hvor mange dager er det igjen? | Jollycount</title>
     <meta
       name="description"
       content="Lurer du av og til på hvor lenge det er igjen til jul? I så fall trenger du ikke lure lenger! Jollycount gir deg svaret! Kom og tell ned til jul med oss!"
@@ -85,6 +85,16 @@
         font-weight: bold;
         font-size: 1.875rem;
         line-height: 2.25rem;
+        text-align: center;
+      }
+
+      .eyebrow {
+        display: block;
+        font-size: 0.8rem;
+        line-height: 1.25rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.8;
       }
 
       .clock {
@@ -118,6 +128,19 @@
         text-transform: capitalize;
       }
 
+      .about {
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 6rem;
+        color: white;
+      }
+
+      .about h2 {
+        margin: 2rem 0 0.5rem;
+        font-size: 1.25rem;
+        line-height: 1.75rem;
+      }
+
       .cheer {
         font-weight: bold;
         font-size: 1.5rem;
@@ -134,7 +157,10 @@
   </head>
   <body>
     <main>
-      <h1 class="title">Jollycount 🎄 <span id="year"></span></h1>
+      <h1 class="title">
+        <span class="eyebrow">Nedtelling til jul</span>
+        Jollycount 🎄 <span id="year"></span>
+      </h1>
 
       <div class="clock">
         <div class="unit">
@@ -157,6 +183,24 @@
 
       <p class="cheer">Vi gleder oss til jul!</p>
     </main>
+
+    <!-- Plain text for people who scroll, and for search engines. The script
+         fills in the numbers; the words in the spans are what shows without it. -->
+    <article class="about">
+      <h2>Hvor lenge er det igjen til jul?</h2>
+      <p>
+        Akkurat nå er det <strong data-text="left">ikke lenge</strong> igjen til julaften,
+        <span data-text="eve">24. desember</span>. Jollycount teller ned til midnatt natt til
+        julaften, helt ned på sekundet.
+      </p>
+
+      <h2>Hva er Jollycount?</h2>
+      <p>
+        En helt syk nedtelling til jul. Fra 1. desember åpner sida en ny luke hver dag fram til
+        julaften, og for hver dag som går blir det litt mer kaos. Kom tilbake i morgen og se hva
+        som har dukket opp.
+      </p>
+    </article>
 
     <!-- Runs straight away, so the numbers are right on the first paint -->
     <script>
@@ -187,6 +231,9 @@
       }
 
       const yearElement = document.getElementById("year");
+      const leftText = document.querySelector('[data-text="left"]');
+      const eveText = document.querySelector('[data-text="eve"]');
+      const count = (value, [singular, plural]) => `${value} ${value === 1 ? singular : plural}`;
       const structuredData = document.createElement("script");
       structuredData.type = "application/ld+json";
       document.head.append(structuredData);
@@ -198,7 +245,9 @@
         shownYear = year;
 
         yearElement.textContent = year;
-        document.title = `Jollycount ${year} - en helt syk nedtelling til jul!`;
+        const weekday = new Intl.DateTimeFormat("nb-NO", { weekday: "long" }).format(new Date(year, 11, 24));
+        eveText.textContent = `som i ${year} faller på en ${weekday} (24. desember)`;
+        document.title = `Nedtelling til jul ${year} – hvor mange dager er det igjen? | Jollycount`;
         structuredData.textContent = JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
@@ -218,6 +267,9 @@
       function tick() {
         const countdown = getCountdown(new Date());
         showYear(countdown.year);
+
+        const left = `${count(countdown.days, labels.days)}, ${count(countdown.hours, labels.hours)} og ${count(countdown.minutes, labels.minutes)}`;
+        if (leftText.textContent !== left) leftText.textContent = left;
 
         for (const unit in labels) {
           const value = countdown[unit];
