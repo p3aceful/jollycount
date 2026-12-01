@@ -72,9 +72,14 @@ export default function Jollycount() {
       }}
     >
       <p className="font-bold text-3xl">
-        Jollycount 🎄 {targetYear}
+        Jollycount 🎄 {targetYear ?? <span className="invisible">0000</span>}
       </p>
-      <div className="grid grid-flowrow md:grid-flow-col gap-8 p-4 justify-center">
+      {/* Hidden until the browser has calculated the real time, then faded in */}
+      <div
+        className={`grid grid-flowrow md:grid-flow-col gap-8 p-4 justify-center transition-opacity duration-500 ${
+          targetYear === null ? "opacity-0" : "opacity-100"
+        }`}
+      >
         {Object.entries(timeLeft).map(([unit, value]) => (
           <div key={unit} className="flex flex-col items-center">
             <span className="text-[4rem] leading-[4rem] font-bold ">
