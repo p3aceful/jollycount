@@ -1242,7 +1242,7 @@
   const forcedDay = clamp(Math.floor(Number(params.get("dag")) || 0), 0, 24);
   const today = () => forcedDay || realDay();
 
-  // "Ro ned" switches everything off. People who have asked their device for
+  // Zen mode switches everything off. People who have asked their device for
   // less motion start out calm.
   const savedCalm = store.get("ro-ned");
   let calm =
@@ -1303,7 +1303,7 @@
     apply();
   }, 30000);
 
-  /* ---------- Today's door and the "ro ned" button ---------- */
+  /* ---------- Today's door and the zen mode button ---------- */
 
   const controls = el("div", "kal-ui");
   const door = el("span", "kal-luke");
@@ -1326,7 +1326,7 @@
     door.hidden = newest === 0;
     door.replaceChildren();
     if (newest) door.append(el("b", "", `Luke ${newest}`), el("span", "", `: ${DAYS[newest].title}`));
-    calmButton.textContent = running.size > 0 ? "😌 Ro ned" : "🎉 Mer jul";
+    calmButton.textContent = running.size > 0 ? "🧘 Zen-modus" : "🎄 Julemodus";
     more.hidden = !dock.querySelector(".kal-card");
   }
 
@@ -1462,7 +1462,7 @@
     panel.querySelector(".kal-debug-mode").textContent = manual
       ? `Showing ${running.size} of 24 days, acting as ${cursor} December.`
       : calm
-        ? "Following the date, but “Ro ned” is on, so nothing shows."
+        ? "Following the date, but zen mode is on, so nothing shows."
         : day
           ? `Following the date: ${day} December${forcedDay ? " (pretended with ?dag)" : ""}.`
           : "Following the date: outside 1–24 December, so nothing shows.";
@@ -1741,7 +1741,7 @@
       html.dag-24 .cheer { padding: 0 0.75rem; font-size: 1.15rem; line-height: 1.5rem; text-align: center; }
     }
 
-    /* Today's door, "ro ned" and the pointer to the cards */
+    /* Today's door, zen mode and the pointer to the cards */
     .kal-ui { position: fixed; top: 2.5rem; right: 0.75rem; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; font-size: 0.85rem; }
     .kal-ui[hidden], .kal-luke[hidden], .kal-more[hidden] { display: none; }
     .kal-luke { max-width: 60vw; padding: 0.25rem 0.7rem; border-radius: 999px; background: rgba(0, 0, 0, 0.3); color: white; font-weight: bold; text-align: right; }
