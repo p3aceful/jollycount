@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- No year in the static texts, so they never go stale. The script at the
+         bottom adds the year to the tab title, the header and the structured data. -->
+    <title>Jollycount - en helt syk nedtelling til jul!</title>
+    <meta
+      name="description"
+      content="Lurer du av og til på hvor lenge det er igjen til jul? I så fall trenger du ikke lure lenger! Jollycount gir deg svaret! Kom og tell ned til jul med oss!"
+    />
+    <meta name="author" content="Fredrik Netland Carlsen" />
+    <meta
+      name="keywords"
+      content="jul nedtelling,christmas countdown norway,julaften,norsk julenedtelling,tid til jul"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="googlebot"
+      content="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+    />
+    <link rel="canonical" href="https://jollycount.no/" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any" />
+
+    <meta property="og:title" content="Jollycount - den sykeste nedtellingen til jul du har sett!" />
+    <meta
+      property="og:description"
+      content="Se hvor lenge det er igjen til jul! Du trodde kanskje du hadde sett en nedtelling, men du har aldri sett en som denne!"
+    />
+    <meta property="og:url" content="https://jollycount.no" />
+    <meta property="og:site_name" content="Jollycount" />
+    <meta property="og:locale" content="nb_NO" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://jollycount.no/og-image.png" />
+    <meta property="og:image:width" content="1534" />
+    <meta property="og:image:height" content="806" />
+    <meta property="og:image:alt" content="Jollycount - Nedtelling til jul" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Jollycount - Nedtelling til jul" />
+    <meta
+      name="twitter:description"
+      content="Hvor lenge er det igjen til jul?! Hvem bruker twitter lenger?"
+    />
+    <meta name="twitter:image" content="https://jollycount.no/og-image.png" />
+
+    <style>
+      *,
+      ::before,
+      ::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        line-height: 1.5;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      h1,
+      p {
+        margin: 0;
+      }
+
+      main {
+        height: 100vh;
+        height: 100dvh;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        place-items: center;
+        place-content: center;
+        color: white;
+        background: radial-gradient(ellipse at bottom, #db0b46 0%, #490418 100%);
+      }
+
+      .title {
+        font-weight: bold;
+        font-size: 1.875rem;
+        line-height: 2.25rem;
+      }
+
+      .clock {
+        display: grid;
+        gap: 2rem;
+        padding: 1rem;
+        justify-content: center;
+      }
+
+      /* Stacked on phones, side by side on wider screens */
+      @media (min-width: 768px) {
+        .clock {
+          grid-auto-flow: column;
+        }
+      }
+
+      .unit {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .num {
+        font-size: 4rem;
+        line-height: 4rem;
+        font-weight: bold;
+      }
+
+      .label {
+        font-weight: bold;
+        text-transform: capitalize;
+      }
+
+      .cheer {
+        font-weight: bold;
+        font-size: 1.5rem;
+        line-height: 2rem;
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      @keyframes pulse {
+        50% {
+          opacity: 0.5;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 class="title">Jollycount 🎄 <span id="year"></span></h1>
+
+      <div class="clock">
+        <div class="unit">
+          <span class="num" data-unit="days">--</span>
+          <span class="label" data-label="days">dager</span>
+        </div>
+        <div class="unit">
+          <span class="num" data-unit="hours">--</span>
+          <span class="label" data-label="hours">timer</span>
+        </div>
+        <div class="unit">
+          <span class="num" data-unit="minutes">--</span>
+          <span class="label" data-label="minutes">minutter</span>
+        </div>
+        <div class="unit">
+          <span class="num" data-unit="seconds">--</span>
+          <span class="label" data-label="seconds">sekunder</span>
+        </div>
+      </div>
+
+      <p class="cheer">Vi gleder oss til jul!</p>
+    </main>
+
+    <!-- Runs straight away, so the numbers are right on the first paint -->
+    <script>
+      const labels = {
+        days: ["dag", "dager"],
+        hours: ["time", "timer"],
+        minutes: ["minutt", "minutter"],
+        seconds: ["sekund", "sekunder"],
+      };
+
+      // Time left until the next Christmas Eve (24 December, 00:00 local time).
+      // Once that moment has passed, it counts down to next year's.
+      function getCountdown(now) {
+        const target = new Date(now.getFullYear(), 11, 24); // Month is 0-based
+        if (now > target) {
+          target.setFullYear(target.getFullYear() + 1);
+        }
+
+        const difference = target - now;
+
+        return {
+          year: target.getFullYear(),
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / (1000 * 60)) % 60),
+          seconds: Math.floor((difference / 1000) % 60),
+        };
+      }
+
+      const yearElement = document.getElementById("year");
+      const structuredData = document.createElement("script");
+      structuredData.type = "application/ld+json";
+      document.head.append(structuredData);
+
+      let shownYear;
+
+      function showYear(year) {
+        if (year === shownYear) return;
+        shownYear = year;
+
+        yearElement.textContent = year;
+        document.title = `Jollycount ${year} - en helt syk nedtelling til jul!`;
+        structuredData.textContent = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: `Jollycount - Nedtelling til jul ${year}`,
+          url: "https://jollycount.no",
+          inLanguage: "no",
+          description: `Norsk nedtelling til julaften ${year}`,
+          event: {
+            "@type": "Event",
+            name: `Christmas ${year}`,
+            startDate: `${year}-12-24T17:00`,
+            location: { "@type": "Country", name: "Norway" },
+          },
+        });
+      }
+
+      function tick() {
+        const countdown = getCountdown(new Date());
+        showYear(countdown.year);
+
+        for (const unit in labels) {
+          const value = countdown[unit];
+          const [singular, plural] = labels[unit];
+          document.querySelector(`[data-unit="${unit}"]`).textContent =
+            String(value).padStart(2, "0");
+          document.querySelector(`[data-label="${unit}"]`).textContent =
+            value === 1 ? singular : plural;
+        }
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>
