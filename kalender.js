@@ -1328,7 +1328,7 @@
     door.hidden = newest === 0;
     door.replaceChildren();
     if (newest) door.append(el("b", "", `Luke ${newest}`), el("span", "", `: ${DAYS[newest].title}`));
-    calmButton.textContent = running.size > 0 ? "🧘 Zen-modus" : "🎄 Julemodus";
+    calmButton.textContent = running.size > 0 ? "Zen-modus" : "Julemodus";
     more.hidden = !dock.querySelector(".kal-card");
   }
 
