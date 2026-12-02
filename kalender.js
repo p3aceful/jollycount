@@ -274,7 +274,7 @@
     },
 
     2: {
-      title: "Lyslenka henges opp",
+      title: "Lyslenken henges opp",
       start(s) {
         const row = s.add(el("div", "kal-lys"));
         const fill = () => {
@@ -440,11 +440,11 @@
           "Nissen erstatter alvene med AI-agenter: – De trenger ikke gløgg",
           "Mann (34) fant mandelen for tredje år på rad, anklages for juks",
           "Julebrus-forhandlingene brøt sammen: Rød og brun fortsatt uenige",
-          "Konsulent lot AI skrive ønskelista – fikk 40 sider og et veikart",
+          "Konsulent lot AI skrive ønskelisten – fikk 40 sider og et veikart",
           "Ekspert: – Helt normalt å høre på julemusikk siden oktober",
           "Pepperkakehus kollapset – ingen marsipangriser kom til skade",
           "Rudolf krever tariffavtale før julaften",
-          "Onkel har allerede sagt «da var den jula over» – det er fortsatt desember",
+          "Onkel har allerede sagt «da var den julen over» – det er fortsatt desember",
         ];
         const ticker = el("div", "kal-ticker");
         const label = el("strong", "", "Siste nytt");
@@ -563,7 +563,7 @@
           },
           Pinnekjøtt: {
             share: 41,
-            fallout: ["Østlandet har forlatt familiechatten.", "Onkel nekter å sende kålrabistappa.", "Noen sa «det smaker jo bare salt».", "Konklusjon: Det blir frossenpizza."],
+            fallout: ["Østlandet har forlatt familiechatten.", "Onkel nekter å sende kålrabistappen.", "Noen sa «det smaker jo bare salt».", "Konklusjon: Det blir frossenpizza."],
             headline: "Middagskrise: Én stemme på pinnekjøtt splittet familie",
           },
           Lutefisk: {
@@ -638,7 +638,7 @@
           ["📅", "Kalender", "Julebord i morgen. Du meldte deg på frivillig."],
           ["🎅", "Nissen", "Jeg ser at du er på nett. Rydd rommet ditt."],
           ["🔋", "Julestemning", "12 % igjen. Koble til gløgg."],
-          ["📱", "Skjermtid", "Du har sett på denne nedtellingen i 4 timer denne uka."],
+          ["📱", "Skjermtid", "Du har sett på denne nedtellingen i 4 timer denne uken."],
           ["👨", "Pappa", "Hvor ligger juletrefoten?"],
           ["🤖", "AI-agenten din", "Jeg har bestilt 400 juletrær på dine vegne. Si fra om det var feil."],
           ["📊", "Sjefen", "Kan vi få litt AI inn i julebordet?"],
@@ -819,7 +819,7 @@
           "Juletreet står fortsatt i skogen.",
           "Du lovte å bake sju slag. Du har bakt null.",
           "Noen har invitert seg selv til julaften.",
-          "Ribba er utsolgt i nærbutikken.",
+          "Ribben er utsolgt i nærbutikken.",
         ];
         const note = el("p", "kal-note", worries[0]);
         let next = 1;
@@ -852,7 +852,7 @@
         const rules = [
           [/hvem er du|hva er du/i, "Jeg er en stor språkmodell trent på 4 milliarder ønskelister. Jeg tar aldri feil."],
           [/gave|ønsk|pakke/i, "Basert på dataene mine ønsker du deg sokker. Jeg er 100 % sikker. Det blir sokker."],
-          [/snill|slem/i, "Jeg har sjekket lista to ganger. Resultatet er dessverre taushetsbelagt."],
+          [/snill|slem/i, "Jeg har sjekket listen to ganger. Resultatet er dessverre taushetsbelagt."],
           [/når|lenge|dager|jul/i, "Det er nøyaktig 3 dager til jul. Kilde: stol på meg."],
           [/hei|hallo|heisann/i, "Ho ho ho! For et fantastisk spørsmål."],
         ];
