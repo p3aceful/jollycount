@@ -203,14 +203,27 @@
     setTimeout(showNext, 600);
   }
 
-  // Things you do around the page become breaking news in the ticker (day 7),
-  // once each. Before the ticker exists, nothing is reported.
+  // Things you do around the page become news in the ticker (day 7). There is
+  // one headline per key: a new one with the same key replaces the old. They
+  // are remembered, so a ticker that starts later still gets them.
   let announce = null;
-  const told = new Set();
+  const reported = new Map();
   function news(key, headline) {
-    if (!announce || told.has(key)) return;
-    told.add(key);
-    announce(headline);
+    if (reported.get(key) === headline) return;
+    reported.set(key, headline);
+    announce?.(key, headline);
+  }
+
+  // How many times the page has been opened today, this time included. Kept
+  // in the browser only.
+  let visits;
+  function visitsToday() {
+    if (visits) return visits;
+    const today = new Date().toDateString();
+    const [day, count] = (store.get("nissens-notater") ?? "").split("|");
+    visits = day === today ? Number(count) + 1 || 1 : 1;
+    store.set("nissens-notater", `${today}|${visits}`);
+    return visits;
   }
 
   const daysLeft = () => Number(document.querySelector('[data-unit="days"]').textContent) || 0;
@@ -290,18 +303,169 @@
       title: "Nissen titter fram",
       dated: true,
       start(s) {
+        const markup = `
+          <button type="button" class="kal-nisse" aria-label="Nissen">
+            <svg viewBox="0 0 100 110" width="84" height="92" aria-hidden="true">
+              <path d="M12 110C12 86 30 80 50 80s38 6 38 30z" fill="#c8102e" />
+              <ellipse cx="50" cy="56" rx="25" ry="21" fill="#f3c9a5" />
+              <path d="M25 58c-3 26 10 42 25 42s28-16 25-42c-8 11-42 11-50 0z" fill="#e7e5e4" />
+              <path d="M50 70c-8-5-17-3-21 4 7 6 16 5 21-1 5 6 14 7 21 1-4-7-13-9-21-4z" fill="#fff" />
+              <circle cx="50" cy="66" r="5.5" fill="#e59f86" />
+              <g class="kal-nisse-eyes" fill="#2a0a12"><circle cx="41" cy="58" r="2.6" /><circle cx="59" cy="58" r="2.6" /></g>
+              <path d="M23 46C24 18 44 3 64 8c14 4 23 15 26 30l-7 1c-3-9-8-13-13-13 5 6 7 13 7 20z" fill="#d91c3c" />
+              <rect x="19" y="40" width="62" height="13" rx="6.5" fill="#fff" />
+              <circle cx="87" cy="41" r="7" fill="#fff" />
+              <g transform="rotate(8 74 88)">
+                <rect x="58" y="72" width="32" height="36" rx="2" fill="#fff7d6" stroke="#cbb26a" stroke-width="1.5" />
+                <path d="M63 81h22M63 87h22M63 93h14" stroke="#9c8a55" stroke-width="1.5" stroke-linecap="round" />
+              </g>
+              <circle cx="60" cy="97" r="7" fill="#8f0d22" />
+              <g class="kal-nisse-pen">
+                <path d="M71 98l13-15" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" />
+                <circle cx="84" cy="84" r="6.5" fill="#8f0d22" />
+              </g>
+            </svg>
+          </button>`;
+
+        // He is not just peeking, he is taking notes. Catch him and he drops
+        // the latest one. Each note is [text, points]: plus counts towards
+        // snill, minus towards slem.
+        const visit = visitsToday();
+        let away = 0;
+        s.on(document, "visibilitychange", () => document.hidden && away++);
+        const time = () => new Date().toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+        const times = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+        // What the page can see for itself
+        const facts = [
+          () =>
+            visit === 1
+              ? ["Første besøk i dag. Jeg følger med likevel.", 0]
+              : visit <= 5
+                ? [`${["Andre", "Tredje", "Fjerde", "Femte"][visit - 2]} besøk i dag. Har visst ikke noe annet å gjøre.`, 0]
+                : [`${visit}. besøk i dag. Dette begynner å bli et mønster.`, -1],
+          () => ["Klikket på meg. Uhøflig.", -1],
+          () => {
+            const now = new Date();
+            const hour = now.getHours();
+            const weekday = now.getDay() >= 1 && now.getDay() <= 5;
+            if (hour < 6) return [`Våken kl. ${time()}. Burde sove.`, -1];
+            if (weekday && hour >= 8 && hour < 16) return [`På nett kl. ${time()}. Midt i arbeidstiden.`, -1];
+            if (hour >= 22) return [`Kl. ${time()}. Burde pusset tennene nå.`, 0];
+            return [`Kl. ${time()}. Ser på en nedtelling. Helt frivillig.`, 1];
+          },
+          () =>
+            window.matchMedia("(pointer: coarse)").matches
+              ? ["Sitter på mobilen. Later som om det er viktig.", 0]
+              : ["Sitter foran en stor skjerm. Later som om det er jobb.", -1],
+          () => {
+            const minutes = Math.floor(performance.now() / 60000);
+            return minutes < 1
+              ? ["Kom nettopp. Stirrer allerede på nedtellingen.", 0]
+              : [`Har stirret på nedtellingen i ${times(minutes, "minutt", "minutter")}.`, 1];
+          },
+          () => away > 0 && [`Byttet fane ${times(away, "gang", "ganger")}. Kom tilbake hver gang.`, 1],
+          () =>
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? ["Har mørk modus på. Har noe å skjule.", -1]
+              : ["Bruker lys modus. Modig.", 1],
+          () => [`Vet at det er ${times(daysLeft(), "dag", "dager")} igjen. Sjekker likevel.`, 1],
+          () => !/^(nb|nn|no)\b/i.test(navigator.language) && ["Nettleseren snakker ikke norsk. Notert.", 0],
+        ];
+
+        // What has been going on in the other luker, by news key
+        const deeds = {
+          pepperkake() {
+            const baked = document.querySelectorAll(".kal-pepperkake").length - 1;
+            return baked > 0 && [`Har bakt ${times(baked, "pepperkakemann", "pepperkakemenn")}. Ingen ba om det.`, -1];
+          },
+          pepperkaker: () => ["Godtok alle pepperkaker uten å lese vilkårene.", -1],
+          "pepperkaker-nei": () => ["Prøvde å takke nei til pepperkaker. Hvem gjør sånt?", -1],
+          julebrus: (headline) => [`Kjøpte ${headline.includes("Brun") ? "brun" : "rød"} julebrus på topp. Notert.`, 0],
+          middag: () => ["Stemte på julemiddagen. Halve familien er skuffet.", 0],
+          whamageddon: () => ["Røk ut av Whamageddon. Svak karakter.", -1],
+          nissegpt: () => ["Spurte en chatbot om julen. Jeg sto rett her.", -1],
+          mandel: (headline) =>
+            headline.startsWith("Mandelen") ? ["Fant mandelen. Mistenkelig flaks.", 0] : ["Fant ikke mandelen. Skyldte på grøten.", -1],
+          gris: () => ["Jaget en marsipangris rundt på skjermen.", -1],
+          grinch: () => ["Måtte bevise at man ikke er en grinch. Det sier sitt.", 0],
+          kø: () => ["Stilte seg i kø for julaften. Som om den blir utsolgt.", 1],
+          premium: () => ["Prøvde å betale med pepperkaker.", -1],
+        };
+        const noted = new Set();
+        let catches = 0;
+        let notes = 0;
+        let score = 0;
+
+        function nextNote() {
+          // Fresh gossip from the other luker first, then his own observations
+          for (const [key, headline] of reported) {
+            if (noted.has(key) || !deeds[key]) continue;
+            const note = deeds[key](headline);
+            if (!note) continue;
+            noted.add(key);
+            return note;
+          }
+          while (facts.length) {
+            const note = facts.shift()();
+            if (note) return note;
+          }
+          return [`Tatt på fersken ${catches} ganger. Jeg noterer det også.`, 0];
+        }
+
+        const page = html(`<div class="kal-notat" role="status"><strong></strong><p></p><span></span></div>`);
+        const [heading, text, stamp] = page.children;
+        // On the page itself and not in the layer, to end up above the cards
+        s.add(page, document.body);
+        let fade;
+
+        function caught(nisse) {
+          catches++;
+          if (catches % 5 === 0) {
+            const nice = score >= 0;
+            heading.textContent = `Foreløpig dom etter ${notes} notater`;
+            text.textContent = nice ? "Under tvil. Kan omgjøres uten varsel." : "Kan ankes innen julaften.";
+            stamp.textContent = nice ? "Snill" : "Slem";
+            news("nisse", `Nissens liste lekket: Bruker står oppført som ${nice ? "snill – «under tvil»" : "slem – varsler anke"}`);
+          } else {
+            const [note, points] = nextNote();
+            notes++;
+            score += points;
+            heading.textContent = `Nissens notater · nr. ${notes}`;
+            text.textContent = note;
+            stamp.textContent = "";
+            if (catches === 1) news("nisse", "Nissen tatt i å spionere på nettbruker – Nordpolen kaller det «rutine»");
+          }
+
+          // The page lands just above him (below, if he hangs from the top),
+          // along the same edge, so it stays clear of the countdown
+          const box = nisse.getBoundingClientRect();
+          const w = page.offsetWidth / 2 + 8;
+          const h = page.offsetHeight / 2 + 8;
+          const above = box.top - h;
+          page.style.left = `${clamp(box.left + box.width / 2, w, innerWidth - w)}px`;
+          page.style.top = `${nisse.dataset.edge === "top" || above < h ? box.bottom + h : above}px`;
+          page.classList.add("is-shown");
+          clearTimeout(fade);
+          fade = s.timeout(() => page.classList.remove("is-shown"), 6500);
+        }
+
         // One nisse to begin with, and one more for every week that passes
         const count = clamp(1 + Math.floor((shownDay() - 3) / 7), 1, 4);
         const edges = ["bottom", "right", "left", "top"];
 
         for (let i = 0; i < count; i++) {
-          const nisse = button("🎅", () => {
-            news("nisse", "Nissen observert på nettet – stakk fra stedet");
+          const nisse = html(markup);
+          nisse.addEventListener("click", () => {
+            caught(nisse);
             hide();
-          }, "kal-nisse");
+          });
           nisse.dataset.edge = edges[i];
-          nisse.setAttribute("aria-label", "Nissen");
-          s.add(nisse);
+          // The ones at the sides go on the page itself, above the cards that
+          // fill the sides of wide screens
+          const side = edges[i] === "left" || edges[i] === "right";
+          nisse.classList.toggle("is-over", side);
+          s.add(nisse, side ? document.body : layer);
 
           let pending;
           const wait = (fn, ms) => {
@@ -309,7 +473,7 @@
             pending = s.timeout(fn, ms);
           };
           const peek = () => {
-            nisse.style.setProperty("--at", `${rand(10, 78)}%`);
+            nisse.style.setProperty("--at", `${rand(side ? 22 : 10, 78)}%`);
             nisse.classList.add("is-up");
             wait(hide, 3200);
           };
@@ -352,7 +516,7 @@
     5: {
       title: "Pepperkakemannen går tur",
       start(s) {
-        const walker = html(`
+        const markup = `
           <button type="button" class="kal-pepperkake" aria-label="Pepperkakemannen">
             <svg viewBox="0 0 60 72" width="50" height="60" aria-hidden="true">
               <g stroke="#b5651d" stroke-width="10" stroke-linecap="round" fill="#b5651d">
@@ -367,14 +531,64 @@
               <circle cx="26" cy="11" r="1.5" fill="#fff" /><circle cx="34" cy="11" r="1.5" fill="#fff" />
               <circle cx="30" cy="31" r="2" fill="#e11d48" /><circle cx="30" cy="39" r="2" fill="#22c55e" />
             </svg>
-          </button>`);
-        walker.addEventListener("click", () => {
-          news("pepperkake", "Pepperkakemann hoppet – årsaken er ukjent");
-          walker.classList.remove("is-jumping");
-          void walker.offsetWidth; // restart the animation
-          walker.classList.add("is-jumping");
-        });
-        s.add(walker);
+          </button>`;
+        // Across the page and back again, turning around at each end
+        const route = [
+          { transform: "translateX(-70px) scaleX(1)" },
+          { transform: "translateX(100vw) scaleX(1)", offset: 0.499 },
+          { transform: "translateX(100vw) scaleX(-1)", offset: 0.5 },
+          { transform: "translateX(-70px) scaleX(-1)", offset: 0.999 },
+          { transform: "translateX(-70px) scaleX(1)" },
+        ];
+        const most = 100;
+        // The one news story about them, rewritten as they grow in number
+        const milestones = [
+          [100, "100 pepperkakemenn har erklært nettsiden som selvstendig stat"],
+          [50, "50 pepperkakemenn: FHI ber folk slutte å klikke"],
+          [25, "25 pepperkakemenn: Kommunen vurderer rundkjøring nederst på siden"],
+          [10, "Ti pepperkakemenn har stiftet fagforening – krever mer melis"],
+          [5, "Fem pepperkakemenn observert på samme nettside – bakeren nekter for alt"],
+          [2, "Pepperkakemann har fått en tvilling – ingen vet hvem som bakte ham"],
+        ];
+        const walks = new Map(); // every pepperkakemann and his walk
+
+        const hop = (walker) =>
+          walker.firstElementChild.animate(
+            [{ transform: "none" }, { transform: "translateY(-70px) rotate(20deg)", offset: 0.4 }, { transform: "none" }],
+            { duration: 600, easing: "ease-out" }
+          );
+
+        function bake(parent, turned) {
+          const walker = s.add(html(markup));
+          const duration = parent ? rand(20000, 46000) : 34000;
+          const walk = walker.animate(route, { duration, iterations: Infinity });
+          walks.set(walker, walk);
+          walker.addEventListener("click", () => multiply(walker));
+          if (!parent) return;
+
+          // Hops out of the parent, where the parent is. Turned around, that
+          // is as far into the way back as the parent has left of the way out.
+          const from = walks.get(parent);
+          const done = (Number(from.currentTime) / from.effect.getTiming().duration) % 1;
+          walk.currentTime = (turned ? 1 - done : done) * duration;
+          const size = rand(0.7, 1.15);
+          walker.firstElementChild.setAttribute("width", 50 * size);
+          walker.firstElementChild.setAttribute("height", 60 * size);
+          walker.tabIndex = -1;
+          hop(walker);
+        }
+
+        function multiply(parent) {
+          const room = most - walks.size;
+          if (room <= 0) return hop(parent);
+          // The more there are, the more each click bakes
+          const batch = Math.min(room, walks.size < 25 ? 1 : walks.size < 50 ? 2 : 3);
+          for (let i = 0; i < batch; i++) bake(parent, i % 2 === 0);
+          const milestone = milestones.find(([count]) => walks.size >= count);
+          if (milestone) news("pepperkake", milestone[1]);
+        }
+
+        bake();
       },
     },
 
@@ -447,37 +661,59 @@
           "Onkel har allerede sagt «da var den julen over» – det er fortsatt desember",
         ];
         const ticker = el("div", "kal-ticker");
-        const label = el("strong", "", "Siste nytt");
         const track = el("div", "kal-ticker-track");
-        const flash = el("span", "kal-ticker-flash");
         // Two identical halves after each other, so the loop has no seam
         const halves = [el("div"), el("div")];
-        const add = (headline) => halves.forEach((half) => half.append(el("span", "", headline)));
-        headlines.forEach(add);
+        const put = (headline, index = -1) =>
+          halves.map((half) => half.insertBefore(el("span", "", headline), half.children[index] ?? null));
+        headlines.forEach((headline) => put(headline));
+        const shown = new Map(); // news key -> its headline in each half
+        reported.forEach((headline, key) => shown.set(key, put(headline)));
         track.append(...halves);
-        ticker.append(label, track, flash);
+        ticker.append(el("strong", "", "Siste nytt"), track);
         s.add(ticker);
         root.classList.add("kal-has-ticker");
         s.cleanup(() => root.classList.remove("kal-has-ticker"));
 
-        // Breaking news: the headline holds the whole ticker for a few
-        // seconds, then joins the ones scrolling past
-        const queue = [];
-        let busy = false;
-        const next = () => {
-          const headline = queue.shift();
-          busy = Boolean(headline);
-          ticker.classList.toggle("is-breaking", busy);
-          label.textContent = busy ? "Ekstra" : "Siste nytt";
-          if (!busy) return;
-          flash.textContent = headline;
-          flash.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 350, easing: "ease-out" });
-          add(headline);
-          s.timeout(next, 7000);
+        // One half scrolls past per round, at the same speed however many
+        // headlines there are
+        const speed = 90; // px per second
+        const scroll = track.animate([{ transform: "none" }, { transform: "translateX(-50%)" }], { duration: 1, iterations: Infinity });
+        let length; // of one half, in px
+        const scrolled = () => ((Number(scroll.currentTime) / 1000) * speed) % length;
+        const scrollFrom = (at) => {
+          length = halves[0].offsetWidth;
+          scroll.effect.updateTiming({ duration: (length / speed) * 1000 });
+          scroll.currentTime = (at / speed) * 1000;
         };
-        announce = (headline) => {
-          queue.push(headline);
-          if (!busy) next();
+        scrollFrom(0);
+
+        // News goes in just right of what is on screen, so it scrolls into
+        // view within seconds and nothing that is being read moves
+        const where = (span) => span.offsetLeft - halves[0].offsetLeft;
+        announce = (key, headline) => {
+          let at = scrolled();
+          const view = ticker.clientWidth;
+          const old = shown.get(key);
+          if (old) {
+            const left = where(old[0]);
+            const width = old[0].offsetWidth;
+            if ((left < at + view && left + width > at) || left + length < at + view) {
+              // The old headline is on screen: change its words where it is
+              old.forEach((span) => (span.textContent = headline));
+              if (left + width <= at) at += old[0].offsetWidth - width;
+              return scrollFrom(at);
+            }
+            old.forEach((span) => span.remove());
+            if (left < at) at -= width;
+            length -= width;
+          }
+          const edge = (at + view) % length;
+          const index = [...halves[0].children].findIndex((span) => where(span) >= edge);
+          const spans = put(headline, index);
+          shown.set(key, spans);
+          if (where(spans[0]) < at) at += spans[0].offsetWidth;
+          scrollFrom(at);
         };
         s.cleanup(() => (announce = null));
       },
@@ -1516,15 +1752,26 @@
     @keyframes kal-blink { 50% { opacity: 0.35; } }
 
     /* 3: the nisse, from any edge */
-    .kal-nisse { position: absolute; z-index: 1; padding: 0; border: 0; background: none; font-size: 5rem; line-height: 1; cursor: pointer; transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+    .kal-nisse { position: absolute; z-index: 1; padding: 0; border: 0; background: none; line-height: 0; cursor: pointer; transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+    .kal-nisse.is-over { position: fixed; z-index: 16; }
+    .kal-nisse svg { display: block; }
+    .kal-nisse-eyes { animation: kal-shifty 2.6s steps(1) infinite; }
+    .kal-nisse-pen { transform-box: fill-box; transform-origin: 20% 90%; animation: kal-scribble 0.28s ease-in-out infinite alternate; }
+    @keyframes kal-shifty { 0%, 100% { transform: translateX(-2.5px); } 45% { transform: translateX(2.5px); } 80% { transform: none; } }
+    @keyframes kal-scribble { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
     .kal-nisse[data-edge="bottom"] { left: var(--at); bottom: var(--kal-bottom, 0px); transform: translateY(110%) rotate(-8deg); }
-    .kal-nisse[data-edge="bottom"].is-up { transform: translateY(35%) rotate(6deg); }
+    .kal-nisse[data-edge="bottom"].is-up { transform: translateY(14%) rotate(6deg); }
     .kal-nisse[data-edge="top"] { left: var(--at); top: 0; transform: translateY(-110%) rotate(188deg); }
-    .kal-nisse[data-edge="top"].is-up { transform: translateY(-35%) rotate(174deg); }
-    .kal-nisse[data-edge="left"] { top: var(--at); left: 0; transform: translateX(-110%) rotate(98deg); }
-    .kal-nisse[data-edge="left"].is-up { transform: translateX(-35%) rotate(84deg); }
-    .kal-nisse[data-edge="right"] { top: var(--at); right: 0; transform: translateX(110%) rotate(-98deg); }
-    .kal-nisse[data-edge="right"].is-up { transform: translateX(35%) rotate(-84deg); }
+    .kal-nisse[data-edge="top"].is-up { transform: translateY(-14%) rotate(174deg); }
+    .kal-nisse[data-edge="left"] { top: var(--at); left: 0; transform: translateX(-115%) rotate(98deg); }
+    .kal-nisse[data-edge="left"].is-up { transform: translateX(-14%) rotate(84deg); }
+    .kal-nisse[data-edge="right"] { top: var(--at); right: 0; transform: translateX(115%) rotate(-98deg); }
+    .kal-nisse[data-edge="right"].is-up { transform: translateX(14%) rotate(-84deg); }
+    .kal-notat { position: fixed; z-index: 17; pointer-events: none; width: min(14rem, 44vw); padding: 0.55rem 0.8rem 0.7rem 1.5rem; border-radius: 3px; background: repeating-linear-gradient(#fff7d6 0 1.45rem, #e4d6a0 1.45rem calc(1.45rem + 1px)); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); color: #2a0a12; font: 1.05rem/1.45rem "Bradley Hand", "Segoe Print", "Noteworthy", cursive; opacity: 0; transform: translate(-50%, -50%) rotate(-3deg) scale(0.5); transition: opacity 0.25s, transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+    .kal-notat::before { content: ""; position: absolute; left: 1rem; top: 0; bottom: 0; border-left: 1px solid #ef9a9a; }
+    .kal-notat.is-shown { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(1); }
+    .kal-notat strong { display: block; font: bold 0.68rem/1.45rem Arial, Helvetica, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #8a6d1a; }
+    .kal-notat span:not(:empty) { display: inline-block; margin-top: 0.3rem; padding: 0 0.6rem; border: 3px solid #c8102e; border-radius: 4px; color: #c8102e; font: bold 1.5rem/1.9rem Arial, Helvetica, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; transform: rotate(-6deg); }
 
     /* 4: advent candles */
     .kal-advent { position: absolute; z-index: 3; top: 2.4rem; left: 0.9rem; display: flex; align-items: flex-end; gap: 9px; padding: 0 8px 4px; border-bottom: 4px solid #ffd34d; border-radius: 0 0 6px 6px; pointer-events: auto; }
@@ -1536,12 +1783,9 @@
     @keyframes kal-flame { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(0.88, 1.12) rotate(4deg); } }
 
     /* 5: the gingerbread man */
-    .kal-pepperkake { position: absolute; z-index: 1; left: 0; bottom: var(--kal-bottom, 0px); padding: 0; border: 0; background: none; cursor: pointer; animation: kal-walk 34s linear infinite; }
+    .kal-pepperkake { position: absolute; z-index: 1; left: 0; bottom: var(--kal-bottom, 0px); padding: 0; border: 0; background: none; cursor: pointer; }
     .kal-pepperkake svg { display: block; transform-origin: 50% 100%; animation: kal-waddle 0.5s ease-in-out infinite alternate; }
-    .kal-pepperkake.is-jumping svg { animation: kal-jump 0.6s ease-out; }
-    @keyframes kal-walk { 0% { transform: translateX(-70px) scaleX(1); } 49.9% { transform: translateX(100vw) scaleX(1); } 50% { transform: translateX(100vw) scaleX(-1); } 99.9% { transform: translateX(-70px) scaleX(-1); } 100% { transform: translateX(-70px) scaleX(1); } }
     @keyframes kal-waddle { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-    @keyframes kal-jump { 40% { transform: translateY(-70px) rotate(20deg); } }
 
     /* 6: the cookie banner */
     .kal-cookie p { margin: 0 0 0.7rem; }
@@ -1667,15 +1911,10 @@
     html.kal-has-ticker { --kal-bottom: 2.25rem; }
     .kal-ticker { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 2.25rem; display: flex; align-items: center; background: #1c0309; color: white; font-weight: bold; white-space: nowrap; }
     .kal-ticker strong { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 0.75rem; background: #ffd34d; color: #490418; text-transform: uppercase; z-index: 1; }
-    .kal-ticker-track { display: flex; animation: kal-ticker 60s linear infinite; }
+    .kal-ticker-track { display: flex; }
     .kal-ticker-track > div { display: flex; }
     .kal-ticker-track span { padding: 0 1.25rem; }
-    .kal-ticker-flash { display: none; flex: 1; padding: 0 0.9rem; color: #ffd34d; white-space: normal; line-height: 1.1; font-size: clamp(0.78rem, 2.4vw, 1rem); }
-    .kal-ticker.is-breaking .kal-ticker-track { display: none; }
-    .kal-ticker.is-breaking .kal-ticker-flash { display: block; }
-    .kal-ticker.is-breaking strong { background: #ef4444; color: white; animation: kal-blink 0.8s ease-in-out infinite; }
     .kal-ticker-track span::after { content: "🎄"; margin-left: 2.5rem; }
-    @keyframes kal-ticker { to { transform: translateX(-50%); } }
 
     /* 20: the grinch test. A side card on wide screens, a bottom sheet on phones. */
     .kal-captcha { width: min(19rem, calc(100% - 1.5rem)); padding: 0; overflow: hidden; }
