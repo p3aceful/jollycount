@@ -346,18 +346,12 @@
                 : [`${visit}. besøk i dag. Dette begynner å bli et mønster.`, -1],
           () => ["Klikket på meg. Uhøflig.", -1],
           () => {
-            const now = new Date();
-            const hour = now.getHours();
-            const weekday = now.getDay() >= 1 && now.getDay() <= 5;
+            const hour = new Date().getHours();
             if (hour < 6) return [`Våken kl. ${time()}. Burde sove.`, -1];
-            if (weekday && hour >= 8 && hour < 16) return [`På nett kl. ${time()}. Midt i arbeidstiden.`, -1];
             if (hour >= 22) return [`Kl. ${time()}. Burde pusset tennene nå.`, 0];
             return [`Kl. ${time()}. Ser på en nedtelling. Helt frivillig.`, 1];
           },
-          () =>
-            window.matchMedia("(pointer: coarse)").matches
-              ? ["Sitter på mobilen. Later som om det er viktig.", 0]
-              : ["Sitter foran en stor skjerm. Later som om det er jobb.", -1],
+          () => window.matchMedia("(pointer: coarse)").matches && ["Sitter på mobilen. Later som om det er viktig.", 0],
           () => {
             const minutes = Math.floor(performance.now() / 60000);
             return minutes < 1
@@ -654,7 +648,6 @@
           "Nissen erstatter alvene med AI-agenter: – De trenger ikke gløgg",
           "Mann (34) fant mandelen for tredje år på rad, anklages for juks",
           "Julebrus-forhandlingene brøt sammen: Rød og brun fortsatt uenige",
-          "Konsulent lot AI skrive ønskelisten – fikk 40 sider og et veikart",
           "Ekspert: – Helt normalt å høre på julemusikk siden oktober",
           "Pepperkakehus kollapset – ingen marsipangriser kom til skade",
           "Rudolf krever tariffavtale før julaften",
@@ -725,7 +718,7 @@
         const box = card(s, 8, "Julebrus-børsen");
         const chart = html(`<svg class="kal-chart" viewBox="0 0 220 64" preserveAspectRatio="none" aria-hidden="true"><polyline data-team="rød" /><polyline data-team="brun" /></svg>`);
         const quotes = html(`<p class="kal-quotes"><span data-team="rød"></span><span data-team="brun"></span></p>`);
-        const note = el("p", "kal-note", "✨ AI-analyse: Kjøp.");
+        const note = el("p", "kal-note", "Analyse: Kjøp.");
         const row = el("div", "kal-buttons");
         box.append(chart, quotes, row, note);
 
@@ -772,8 +765,8 @@
           bought = team;
           root.classList.toggle("kal-brun", team === "brun");
           row.replaceChildren(el("p", "", `Du kjøpte ${team} på topp. Handelen kan ikke angres.`));
-          note.textContent = "✨ AI-analyse: Selg. Nei, vent. For sent.";
-          s.timeout(() => (note.textContent = "✨ AI-analyse: Dette var umulig å forutse."), 6000);
+          note.textContent = "Analyse: Selg. Nei, vent. For sent.";
+          s.timeout(() => (note.textContent = "Analyse: Dette var umulig å forutse."), 6000);
           news("julebrus", `Julebrus-krakk: ${team === "brun" ? "Brun" : "Rød"} stuper etter at én bruker kjøpte seg inn`);
         };
         row.append(button("Kjøp rød", () => buy("rød")), button("Kjøp brun", () => buy("brun")));
@@ -876,9 +869,9 @@
           ["🔋", "Julestemning", "12 % igjen. Koble til gløgg."],
           ["📱", "Skjermtid", "Du har sett på denne nedtellingen i 4 timer denne uken."],
           ["👨", "Pappa", "Hvor ligger juletrefoten?"],
-          ["🤖", "AI-agenten din", "Jeg har bestilt 400 juletrær på dine vegne. Si fra om det var feil."],
-          ["📊", "Sjefen", "Kan vi få litt AI inn i julebordet?"],
-          ["💬", "Jobbchatten", "«Hvem har brukt opp alle tokenene våre før jul?»"],
+          ["⚡", "Strømselskapet", "Å steke ribben koster i år 340 kr. Vurder smørbrød."],
+          ["🌧️", "Værmelding", "Julaften: 7 grader og regn. Som i fjor."],
+          ["💸", "Tante Gerd", "ber om 250 kr for «din del av ribben»."],
         ];
         const stack = s.add(el("div", "kal-notifs"));
         let next = Math.floor(rand(0, messages.length));
